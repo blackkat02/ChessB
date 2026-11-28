@@ -32,3 +32,5 @@ export const selectIsOwnPiece = (state, squareId) => {
   const currentTurn = selectCurrentTurn(state);
   return pieceColor === currentTurn;
 };
+
+export const selectHalfmoveClock = (state) => state.position.halfmoveClock;

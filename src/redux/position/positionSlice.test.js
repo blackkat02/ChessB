@@ -31,6 +31,7 @@ describe('positionSlice: початковий стан', () => {
   it('стандартна розстановка, повні права рокіровки, без en passant', () => {
     expect(positionReducer(undefined, INIT)).toEqual({
       board: initialBoardPiecesObject,
+      halfmoveClock: 0,
       castlingRights: { ...ALL_CASTLING },
       enPassantTarget: null,
       turn: COLORS.WHITE,

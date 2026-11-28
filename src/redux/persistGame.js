@@ -8,7 +8,8 @@ export const STORAGE_KEY = 'chessb:v1:game';
 // 4 — turn став полем стану (раніше обчислювався з plyCount); старі збереження без turn ігноруються.
 // 5 — збереження стало { game, ui: { playerSide } } (docs/layer-separation-step4.md, 4.3).
 // 6 — позиція в окремому ключі: { position, game, ui: { playerSide } } (docs/layer-separation-step4.md, 4.4).
-export const SCHEMA_VERSION = 6;
+// 7 — halfmoveClock у позиції (правило 75 ходів).
+export const SCHEMA_VERSION = 7;
 
 export function savePersistedGame(gameState) {
   try {

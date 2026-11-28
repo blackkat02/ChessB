@@ -595,5 +595,100 @@ describe('applyMove', () => {
         expect(result.details.captured).toBe('r');
       });
     });
+
+    // Стартове значення 10, а не 0: інакше «скинув у 0» і «не змінив»
+    // дають однаковий результат, і тест не відрізнить правильний код від зламаного.
+    describe('halfmoveClock', () => {
+      it('хід фігури (не пішака) без взяття → +1', () => {
+        const position = makeGameState(
+          { e1: 'K', g1: 'N', e8: 'k' },
+          { halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'N',
+          from: 'g1',
+          to: 'f3',
+        });
+
+        expect(result.position.halfmoveClock).toBe(11);
+      });
+
+      it('рокіровка → +1 (хід короля і тури, не пішака)', () => {
+        const position = makeGameState(
+          { e1: 'K', h1: 'R', e8: 'k' },
+          { halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'K',
+          from: 'e1',
+          to: 'g1',
+        });
+
+        expect(result.position.halfmoveClock).toBe(11);
+      });
+
+      it('хід пішака → 0', () => {
+        const position = makeGameState(
+          { e1: 'K', e2: 'P', e8: 'k' },
+          { halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'P',
+          from: 'e2',
+          to: 'e4',
+        });
+
+        expect(result.position.halfmoveClock).toBe(0);
+      });
+
+      it('взяття фігурою → 0', () => {
+        const position = makeGameState(
+          { e1: 'K', g1: 'N', f3: 'p', e8: 'k' },
+          { halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'N',
+          from: 'g1',
+          to: 'f3',
+        });
+
+        expect(result.position.halfmoveClock).toBe(0);
+      });
+
+      it('взяття на проході → 0', () => {
+        const position = makeGameState(
+          { e1: 'K', e5: 'P', d5: 'p', e8: 'k' },
+          { enPassantTarget: 'd6', halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'P',
+          from: 'e5',
+          to: 'd6',
+        });
+
+        expect(result.position.halfmoveClock).toBe(0);
+      });
+
+      it('промоція без взяття → 0 (це хід пішака)', () => {
+        const position = makeGameState(
+          { e1: 'K', a7: 'P', h8: 'k' },
+          { halfmoveClock: 10 }
+        );
+
+        const result = applyMove(position, {
+          piece: 'P',
+          from: 'a7',
+          to: 'a8',
+          promotion: 'Q',
+        });
+
+        expect(result.position.halfmoveClock).toBe(0);
+      });
+    });
   });
 });
