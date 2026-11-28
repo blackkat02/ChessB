@@ -7,6 +7,7 @@ import {
   getNonKingPieces,
   isInsufficientMaterial,
   getSquareColor,
+  canCheckmate,
 } from './gameStatus';
 import { makeGameState, NO_CASTLING } from '../test/fixtures';
 
@@ -195,7 +196,45 @@ describe('getSquareColor', () => {
     expect(getSquareColor('a1')).toBe('dark');
   });
 
-  it('e4 — light', () => {
+  it('h1 — light', () => {
     expect(getSquareColor('h1')).toBe('light');
+  });
+});
+
+describe('canCheckmate', () => {
+  it('в чорних лише король — false', () => {
+    expect(canCheckmate({ e1: 'K', a2: 'P', e8: 'k' }, 'b')).toBe(false);
+  });
+
+  it('на дошці лише королі — false', () => {
+    expect(canCheckmate({ e1: 'K', e8: 'k' }, 'w')).toBe(false);
+  });
+
+  it('в білих є слони однопольні — false', () => {
+    expect(canCheckmate({ e1: 'K', a2: 'B', a4: 'B', e8: 'k' }, 'w')).toBe(
+      false
+    );
+  });
+
+  it('у білих пішак — true', () => {
+    expect(canCheckmate({ e1: 'K', a2: 'P', e8: 'k' }, 'w')).toBe(true);
+  });
+
+  it('K+N проти K+N — true', () => {
+    expect(canCheckmate({ e1: 'K', g1: 'N', e8: 'k', b8: 'n' }, 'b')).toBe(
+      true
+    );
+  });
+
+  it('слон проти слона, однопольні (c1 і f8 темні) — false', () => {
+    expect(canCheckmate({ e1: 'K', c1: 'B', e8: 'k', f8: 'b' }, 'b')).toBe(
+      false
+    );
+  });
+
+  it('слон проти слона, різнопольні (c1 темна, c8 світла) — true', () => {
+    expect(canCheckmate({ e1: 'K', c1: 'B', e8: 'k', c8: 'b' }, 'b')).toBe(
+      true
+    );
   });
 });

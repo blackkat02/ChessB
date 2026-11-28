@@ -5,6 +5,7 @@
 import { getPieceColor, getOpponentColor, getPieceType } from './chessHelpers';
 import { findKingSquare, getLegalMoves } from './legalMoves';
 import { isSquareAttacked } from './attacks';
+import { filterBoard } from './boardUtils';
 
 /**
  * @param {Record<string, string>} board
@@ -130,4 +131,25 @@ export function getSquareColor(square) {
   const sum = 'abcdefgh'.indexOf(file) + Number(rank);
 
   return sum % 2 === 0 ? 'light' : 'dark';
+}
+
+/**
+ * Чи може сторона `color` хоч коли-небудь поставити мат.
+ * Ні — якщо в `color` лише король або вся дошка є недостатнім матеріалом.
+ * Фігури суперника враховуються: вони можуть закрити втечу власному королю
+ * (K+N проти K+N — мат можливий).
+ *
+ * Обмеження: позиції, де мат неможливий через заблоковані пішаки,
+ * не розпізнаються — для них потрібен пошук по дереву ходів.
+ *
+ * @param {Record<string, string>} board
+ * @param {'w'|'b'} color
+ * @returns {boolean}
+ */
+export function canCheckmate(board, color) {
+  const colorBoard = filterBoard(board, (p) => getPieceColor(p) === color);
+
+  if (getNonKingPieces(colorBoard).length === 0) return false;
+
+  return !isInsufficientMaterial(board);
 }
