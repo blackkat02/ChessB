@@ -4,6 +4,7 @@ import {
   selectClockRemaining,
   selectLegalTargets,
   selectTargetMarks,
+  selectCanClaimFiftyMoveRule,
 } from './gameSelectors';
 import { COLORS } from './gameConstants';
 
@@ -302,5 +303,31 @@ describe('selectTargetMarks', () => {
     };
 
     expect(selectTargetMarks(state).g1).toBe('move');
+  });
+});
+
+describe('selectCanClaimFiftyMoveRule', () => {
+  it('лічильник 100, партія триває → true', () => {
+    const state = {
+      position: { halfmoveClock: 100 },
+      game: { isGameOver: false },
+    };
+    expect(selectCanClaimFiftyMoveRule(state)).toBe(true);
+  });
+
+  it('лічильник 99, партія триває → false', () => {
+    const state = {
+      position: { halfmoveClock: 99 },
+      game: { isGameOver: false },
+    };
+    expect(selectCanClaimFiftyMoveRule(state)).toBe(false);
+  });
+
+  it('лічильник 100, партія завершена → false', () => {
+    const state = {
+      position: { halfmoveClock: 100 },
+      game: { isGameOver: true },
+    };
+    expect(selectCanClaimFiftyMoveRule(state)).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import * as selectors from '../redux/game/gameSelectors';
 import {
   selectBoard,
   selectCurrentTurn,
+  selectHalfmoveClock,
 } from '../redux/position/positionSelectors';
 import {
   selectSelectedSquare,

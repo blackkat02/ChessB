@@ -6,6 +6,7 @@ import {
   selectCurrentTurn,
   selectPosition,
   selectBoard,
+  selectHalfmoveClock,
 } from '../position/positionSelectors';
 import { buildTargetMarks } from './buildTargetMarks';
 
@@ -70,3 +71,6 @@ export const selectTargetMarks = createSelector(
   [selectLegalTargets, selectBoard, selectSelectedSquare],
   buildTargetMarks
 );
+
+export const selectCanClaimFiftyMoveRule = (state) =>
+  selectHalfmoveClock(state) >= 100 && !selectIsGameOver(state);
