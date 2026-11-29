@@ -107,10 +107,10 @@ npx vitest run src/engine --coverage --coverage.include="src/engine/**"
 | `engine/pseudoMoves.js` | `pseudoMoves.test.js` | Псевдолегальні ходи всіх фігур: блокування, взяття, подвійний хід пішака, en passant |
 | `engine/attacks.js` | `attacks.test.js` | `isSquareAttacked`: атаки кожної фігури, зупинка променя на першій фігурі, фільтр за кольором |
 | `engine/legalMoves.js` | `legalMoves.test.js` | `filterByKingSafety` (зв'язки, вихід із шаху), `getCastlingMoves` (права, блокування, атаковані клітинки) |
-| `engine/gameStatus.js` | `gameStatus.test.js` | `isCheck`, `getAllLegalMoves`, `isCheckmate`, `isStalemate`, `isInsufficientMaterial`, `getSquareColor`, `canCheckmate` (зокрема `K+N` проти `K+N`, одно- й різнопольні слони) |
+| `engine/gameStatus.js` | `gameStatus.test.js` | `isCheck`, `getAllLegalMoves`, `isCheckmate`, `isStalemate`, `isInsufficientMaterial`, `getSquareColor`, `canCheckmate` (зокрема `K+N` проти `K+N`, одно- й різнопольні слони), `getStatus().isSeventyFiveMoveRule` (межа 149/150) |
 | `engine/promotion.js` | `promotion.test.js` | `requiresPromotion`, `isValidPromotionPiece`, `resolvePromotionPiece` |
 | `engine/notation.js` | `notation.test.js` | `buildSan`: взяття, дизамбігуація, рокіровки, промоція, суфікси `+`/`#` |
-| `engine/applyMove.js` | `applyMove.test.js` | `applyMove` (зокрема `turn`), `nextCastlingRights`, `nextEnPassantTarget`, `getCastlingRookMove` |
+| `engine/applyMove.js` | `applyMove.test.js` | `applyMove` (зокрема `turn` і `halfmoveClock`: +1 за хід фігури й рокіровку, 0 за хід пішака, взяття, en passant, промоцію), `nextCastlingRights`, `nextEnPassantTarget`, `getCastlingRookMove` |
 | `engine/index.js` | `index.test.js` | Контракт фасаду: `getLegalMoves`, `isMoveLegal`, `getStatus`, `toSan` |
 | `redux/game/gameEvents.js` | `gameEvents.test.js` | Типи подій, `timestamp` через `prepare` в `endGame` |
 | `redux/game/gameSlice.js` | `gameSlice.test.js` | Запис партії з payload `moveExecuted` (history, годинник, `analysis`), `newGameStarted`, `endGame` |
@@ -143,7 +143,7 @@ src/
 ├── redux/                     # стан застосунку
 │   ├── store.js               # store + middleware збереження в localStorage
 │   ├── persistGame.js         # читання/запис стану в localStorage (з версією схеми)
-│   ├── position/              # слайс позиції: board, turn, castlingRights, enPassantTarget
+│   ├── position/              # слайс позиції: board, turn, castlingRights, enPassantTarget, halfmoveClock
 │   ├── game/                  # запис партії: слайс, події, thunk-и, селектори, константи
 │   └── ui/                    # стан екрана: selectedSquare, playerSide
 ├── engine/                    # шахові правила: чисті функції, не знає про Redux/React

@@ -82,6 +82,7 @@ describe('engine facade', () => {
         isCheckmate: false,
         isStalemate: false,
         isInsufficientMaterial: true,
+        isSeventyFiveMoveRule: false,
       });
     });
 
@@ -92,6 +93,7 @@ describe('engine facade', () => {
           isCheckmate: false,
           isStalemate: false,
           isInsufficientMaterial: true,
+          isSeventyFiveMoveRule: false,
         }
       );
     });
@@ -104,6 +106,7 @@ describe('engine facade', () => {
         isCheckmate: false,
         isStalemate: false,
         isInsufficientMaterial: false,
+        isSeventyFiveMoveRule: false,
       });
     });
 
@@ -123,6 +126,7 @@ describe('engine facade', () => {
         isCheckmate: true,
         isStalemate: false,
         isInsufficientMaterial: false,
+        isSeventyFiveMoveRule: false,
       });
     });
 
@@ -135,6 +139,7 @@ describe('engine facade', () => {
         isCheckmate: false,
         isStalemate: true,
         isInsufficientMaterial: false,
+        isSeventyFiveMoveRule: false,
       });
     });
   });

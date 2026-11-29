@@ -59,26 +59,29 @@ position = {
   turn, // 'w' | 'b' — хто ходить
   castlingRights, // { whiteShort, whiteLong, blackShort, blackLong }
   enPassantTarget, // 'e3' | null
+  halfmoveClock, // напівходи без ходу пішака і взяття; рахує applyMove
 };
 ```
 
-Це рівно поля 1–4 FEN. Лічильники (поля 5–6) — не позиція: номер ходу
-живе в записі партії (`plyCount`), правила 50 ходів ще немає.
+Це поля 1–5 FEN. `halfmoveClock` (поле 5) — частина позиції: `applyMove`
+скидає його в 0 після ходу пішака або взяття (`captured` вже включає взяття
+на проході, `piece` — фігура до промоції), інакше +1. Номер ходу (поле 6)
+живе в записі партії (`plyCount`).
 
 ### 2.2. Публічний API (фасад)
 
-| Функція                                                    | Повертає                                                        | Примітка                                                                                                                  |
-| ---------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `getLegalMoves(position, from)`                            | `string[]` цільових клітинок                                    | геометрія + безпека короля + рокіровка; колір — з фігури, черги не знає; порожня клітинка → `[]`; порядок не гарантований |
-| `isMoveLegal(position, from, to)`                          | `boolean`                                                       | `getLegalMoves(...).includes(to)`                                                                                         |
-| `applyMove(position, move)`                                | `{ position, details }`                                         | **новий** об'єкт, вхід не змінюється; `turn` — суперник того, хто ходив (колір з фігури)                                  |
-| `getStatus(position, color)`                               | `{ isCheck, isCheckmate, isStalemate, isInsufficientMaterial }` | легальні ходи рахуються один раз; `isInsufficientMaterial` — про всю дошку, не про `color`                                |
-| `canCheckmate(board, color)`                               | `boolean`                                                       | чи може `color` колись поставити мат; див. «Тонкі місця» в 2.3                                                            |
-| `toSan(positionBefore, move, status)`                      | `'Nbd2+'`                                                       | `buildSan`; `status` — суперника **після** ходу                                                                           |
-| `getPieceColor`, `getOpponentColor`                        | колір                                                           |                                                                                                                           |
-| `getPieceType(piece)`                                      | `'P'`, `'N'`, … або `null`                                      | тип без кольору; порожня клітинка → `null`. Рушій перевіряє тип фігури лише через неї                                     |
-| `requiresPromotion(piece, to)`, `isValidPromotionPiece(p)` | `boolean`                                                       |                                                                                                                           |
-| `COLORS`                                                   | `{ WHITE: 'w', BLACK: 'b' }`                                    | Redux ре-експортує для UI через `gameConstants.js`                                                                        |
+| Функція                                                    | Повертає                                                                               | Примітка                                                                                                                                                  |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getLegalMoves(position, from)`                            | `string[]` цільових клітинок                                                           | геометрія + безпека короля + рокіровка; колір — з фігури, черги не знає; порожня клітинка → `[]`; порядок не гарантований                                 |
+| `isMoveLegal(position, from, to)`                          | `boolean`                                                                              | `getLegalMoves(...).includes(to)`                                                                                                                         |
+| `applyMove(position, move)`                                | `{ position, details }`                                                                | **новий** об'єкт, вхід не змінюється; `turn` — суперник того, хто ходив (колір з фігури)                                                                  |
+| `getStatus(position, color)`                               | `{ isCheck, isCheckmate, isStalemate, isInsufficientMaterial, isSeventyFiveMoveRule }` | легальні ходи рахуються один раз; `isInsufficientMaterial` — про всю дошку, не про `color`; `isSeventyFiveMoveRule` — `halfmoveClock >= 150` (FIDE 9.6.2) |
+| `canCheckmate(board, color)`                               | `boolean`                                                                              | чи може `color` колись поставити мат; див. «Тонкі місця» в 2.3                                                                                            |
+| `toSan(positionBefore, move, status)`                      | `'Nbd2+'`                                                                              | `buildSan`; `status` — суперника **після** ходу                                                                                                           |
+| `getPieceColor`, `getOpponentColor`                        | колір                                                                                  |                                                                                                                                                           |
+| `getPieceType(piece)`                                      | `'P'`, `'N'`, … або `null`                                                             | тип без кольору; порожня клітинка → `null`. Рушій перевіряє тип фігури лише через неї                                                                     |
+| `requiresPromotion(piece, to)`, `isValidPromotionPiece(p)` | `boolean`                                                                              |                                                                                                                                                           |
+| `COLORS`                                                   | `{ WHITE: 'w', BLACK: 'b' }`                                                           | Redux ре-експортує для UI через `gameConstants.js`                                                                                                        |
 
 `move = { from, to, piece, promotion? }`. Без `promotion` пішак на
 останньому ряду стає ферзем.
@@ -87,17 +90,17 @@ position = {
 
 ### 2.3. Модулі
 
-| Файл                                               | Що робить                                                                              |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `pieceGeometry.js`                                 | зміщення коня/короля, напрямки тури/слона/ферзя                                        |
-| `pseudoMoves.js`                                   | псевдолегальні ходи фігури (без своїх фігур на цілі, з en passant)                     |
-| `attacks.js`                                       | `isSquareAttacked(board, square, byColor)`                                             |
-| `legalMoves.js`                                    | `filterByKingSafety`, `getCastlingMoves`, `getLegalMoves`                              |
-| `gameStatus.js`                                    | `isCheck`, `getAllLegalMoves`, `getStatus`, `isInsufficientMaterial`, `canCheckmate`   |
-| `applyMove.js`                                     | застосування ходу, `nextCastlingRights`, `nextEnPassantTarget`, хід тури при рокіровці |
-| `notation.js`                                      | SAN зі строгою дизамбігуацією (через легальні ходи), `+`/`#`, `=Q`, `O-O`/`O-O-O`      |
-| `promotion.js`                                     | промоція: перевірка, дефолт-ферзь                                                      |
-| `boardUtils.js`, `chessHelpers.js`, `constants.js` | нотація ↔ координати, `filterBoard(board, predicate)`, колір фігури, `COLORS`         |
+| Файл                                               | Що робить                                                                                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `pieceGeometry.js`                                 | зміщення коня/короля, напрямки тури/слона/ферзя                                                               |
+| `pseudoMoves.js`                                   | псевдолегальні ходи фігури (без своїх фігур на цілі, з en passant)                                            |
+| `attacks.js`                                       | `isSquareAttacked(board, square, byColor)`                                                                    |
+| `legalMoves.js`                                    | `filterByKingSafety`, `getCastlingMoves`, `getLegalMoves`                                                     |
+| `gameStatus.js`                                    | `isCheck`, `getAllLegalMoves`, `getStatus`, `isInsufficientMaterial`, `canCheckmate`, `isSeventyFiveMoveRule` |
+| `applyMove.js`                                     | застосування ходу, `nextCastlingRights`, `nextEnPassantTarget`, хід тури при рокіровці                        |
+| `notation.js`                                      | SAN зі строгою дизамбігуацією (через легальні ходи), `+`/`#`, `=Q`, `O-O`/`O-O-O`                             |
+| `promotion.js`                                     | промоція: перевірка, дефолт-ферзь                                                                             |
+| `boardUtils.js`, `chessHelpers.js`, `constants.js` | нотація ↔ координати, `filterBoard(board, predicate)`, колір фігури, `COLORS`                                |
 
 Тонкі місця:
 
@@ -120,7 +123,7 @@ position = {
 
 | Слайс      | Поля                                                                                                         | Хто змінює                                                                                                            |
 | ---------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `position` | `board`, `turn`, `castlingRights`, `enPassantTarget`                                                         | лише події: `moveExecuted` → `payload.position` цілком; `newGameStarted` → стартова позиція. Власних `reducers` немає |
+| `position` | `board`, `turn`, `castlingRights`, `enPassantTarget`, `halfmoveClock`                                        | лише події: `moveExecuted` → `payload.position` цілком; `newGameStarted` → стартова позиція. Власних `reducers` немає |
 | `game`     | `history`, `plyCount`, `whiteTime`, `blackTime`, `turnStartedAt`, `winner`, `reason`, `isGameOver`, `gameId` | події `moveExecuted`, `newGameStarted`, `endGame`                                                                     |
 | `ui`       | `selectedSquare`, `playerSide`                                                                               | команда `setSelection`; на `moveExecuted` вибір знімається, на `newGameStarted` — вибір знято, `playerSide` з payload |
 

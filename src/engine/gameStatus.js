@@ -46,20 +46,22 @@ export function getAllLegalMoves(gameState, color) {
  * Статус сторони `color` у позиції. Легальні ходи рахуються ОДИН раз.
  * Мат завжди має і isCheck: true; мат і пат взаємовиключні.
  *
- * @param {{ board, castlingRights, enPassantTarget }} position
+ * @param {{ board, castlingRights, enPassantTarget, halfmoveClock }} position
  * @param {'w'|'b'} color
- * @returns {{ isCheck: boolean, isCheckmate: boolean, isStalemate: boolean, isInsufficientMaterial: boolean }}
+ * @returns {{ isCheck: boolean, isCheckmate: boolean, isStalemate: boolean, isInsufficientMaterial: boolean, isSeventyFiveMoveRule: boolean }}
  */
 export function getStatus(position, color) {
   const inCheck = isCheck(position.board, color);
   const hasMoves = getAllLegalMoves(position, color).length > 0;
   const insufficientMaterial = isInsufficientMaterial(position.board);
+  const seventyFiveMoveRule = isSeventyFiveMoveRule(position);
 
   return {
     isCheck: inCheck,
     isCheckmate: inCheck && !hasMoves,
     isStalemate: !inCheck && !hasMoves,
     isInsufficientMaterial: insufficientMaterial,
+    isSeventyFiveMoveRule: seventyFiveMoveRule,
   };
 }
 
@@ -152,4 +154,15 @@ export function canCheckmate(board, color) {
   if (getNonKingPieces(colorBoard).length === 0) return false;
 
   return !isInsufficientMaterial(board);
+}
+
+/**
+ * FIDE 9.6.2: 75 ходів кожного (150 напівходів) без ходу пішака і взяття —
+ * автоматична нічия. Мат на цьому ж ході важливіший — це вирішує attemptMove.
+ *
+ * @param {{ halfmoveClock: number }} position
+ * @returns {boolean}
+ */
+export function isSeventyFiveMoveRule(position) {
+  return position.halfmoveClock >= 150;
 }

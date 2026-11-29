@@ -8,6 +8,7 @@ import {
   isInsufficientMaterial,
   getSquareColor,
   canCheckmate,
+  getStatus,
 } from './gameStatus';
 import { makeGameState, NO_CASTLING } from '../test/fixtures';
 
@@ -236,5 +237,23 @@ describe('canCheckmate', () => {
     expect(canCheckmate({ e1: 'K', c1: 'B', e8: 'k', c8: 'b' }, 'b')).toBe(
       true
     );
+  });
+});
+
+describe('getStatus — isSeventyFiveMoveRule', () => {
+  it('лічильник 149 → isSeventyFiveMoveRule false', () => {
+    const position = makeGameState(
+      { e1: 'K', e8: 'k' },
+      { halfmoveClock: 149 }
+    );
+    expect(getStatus(position, 'w').isSeventyFiveMoveRule).toBe(false);
+  });
+
+  it('лічильник 150 → isSeventyFiveMoveRule true', () => {
+    const position = makeGameState(
+      { e1: 'K', e8: 'k' },
+      { halfmoveClock: 150 }
+    );
+    expect(getStatus(position, 'w').isSeventyFiveMoveRule).toBe(true);
   });
 });
