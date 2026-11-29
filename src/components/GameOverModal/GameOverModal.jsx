@@ -5,6 +5,7 @@ const REASON_TITLE = {
   checkmate: 'Checkmate',
   stalemate: 'Stalemate',
   'insufficient-material': 'Insufficient material',
+  'seventy-five-move': '75-move rule',
   timeout: 'Time out',
   resignation: 'Resignation',
   'draw-agreement': 'Draw by agreement',

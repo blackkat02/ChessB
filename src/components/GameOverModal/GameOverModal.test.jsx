@@ -62,6 +62,21 @@ describe('GameOverModal', () => {
     expect(screen.getByText('Draw')).toBeInTheDocument();
   });
 
+  it('показує нічию за правилом 75 ходів', () => {
+    render(
+      <GameOverModal
+        isOpen
+        winner="draw"
+        reason="seventy-five-move"
+        onNewGame={() => {}}
+        onClose={() => {}}
+      />
+    );
+
+    expect(screen.getByText('75-move rule')).toBeInTheDocument();
+    expect(screen.getByText('Draw')).toBeInTheDocument();
+  });
+
   it('показує "Час вичерпано" і переможця чорних', () => {
     render(
       <GameOverModal

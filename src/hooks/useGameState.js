@@ -37,6 +37,10 @@ export const useGameState = () => {
   const isGameOver = useSelector(selectors.selectIsGameOver);
   const winner = useSelector(selectors.selectWinner);
   const reason = useSelector(selectors.selectReason);
+  const halfmoveClock = useSelector(selectHalfmoveClock);
+  const selectCanClaimFiftyMoveRule = useSelector(
+    selectors.selectCanClaimFiftyMoveRule
+  );
 
   const [pendingPromotion, setPendingPromotion] = useState(null); // { from, to, piece } | null
 

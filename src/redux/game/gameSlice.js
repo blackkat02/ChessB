@@ -11,7 +11,8 @@ const initialState = {
   winner: null, // COLORS.WHITE, COLORS.BLACK, або 'draw'
   // Чому партія закінчилась (null — ще йде):
   // перемога — 'checkmate', 'timeout', 'resignation';
-  // нічия — 'stalemate', 'draw-agreement', 'insufficient-material'.
+  // нічия — 'stalemate', 'draw-agreement', 'insufficient-material',
+  // 'seventy-five-move'.
   reason: null,
   isGameOver: false,
   gameId: 0, // зростає з кожною новою партією; UI використовує це як React key, щоб примусово перемонтувати годинники

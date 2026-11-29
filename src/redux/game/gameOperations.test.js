@@ -216,6 +216,38 @@ describe('attemptMove — товстий thunk', () => {
     expect(reason).toBe('insufficient-material');
   });
 
+  it('150-й напівхід без ходу пішака і взяття — нічия за правилом 75 ходів', () => {
+    // Лічильник 149, тихий хід турою (не пішак, не взяття, не шах) → 150.
+    const store = createTestStore({
+      position: { board: { e1: 'K', a1: 'R', h8: 'k' }, halfmoveClock: 149 },
+    });
+
+    store.dispatch(attemptMove({ from: 'a1', to: 'a2', piece: 'R' }));
+
+    const { isGameOver, winner, reason } = store.getState().game;
+    expect(store.getState().position.halfmoveClock).toBe(150);
+    expect(isGameOver).toBe(true);
+    expect(winner).toBe('draw');
+    expect(reason).toBe('seventy-five-move');
+  });
+
+  it('мат на 150-му напівході важливіший за правило 75 ходів', () => {
+    // Мат по останній горизонталі: тура a1-a8 без взяття, лічильник 149 → 150.
+    const store = createTestStore({
+      position: {
+        board: { g1: 'K', a1: 'R', h8: 'k', g7: 'p', h7: 'p' },
+        halfmoveClock: 149,
+      },
+    });
+
+    store.dispatch(attemptMove({ from: 'a1', to: 'a8', piece: 'R' }));
+
+    const { winner, reason } = store.getState().game;
+    expect(store.getState().position.halfmoveClock).toBe(150);
+    expect(winner).toBe('w');
+    expect(reason).toBe('checkmate');
+  });
+
   it('після мату хід застосовується без перевірок (аналіз) і має san', () => {
     const store = createTestStore({
       position: {

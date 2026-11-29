@@ -119,6 +119,9 @@ export const attemptMove = (moveData) => (dispatch, getState) => {
     dispatch(endGame({ winner: 'draw', reason: 'stalemate' }));
   } else if (status.isInsufficientMaterial) {
     dispatch(endGame({ winner: 'draw', reason: 'insufficient-material' }));
+  } else if (status.isSeventyFiveMoveRule) {
+    // FIDE 9.6.2: автоматична нічия. Після isCheckmate — мат на 150-му напівході важливіший.
+    dispatch(endGame({ winner: 'draw', reason: 'seventy-five-move' }));
   }
 };
 
@@ -176,3 +179,11 @@ export const offerDraw = () => (dispatch, getState) => {
 
   dispatch(endGame({ winner: 'draw', reason: 'draw-agreement' }));
 };
+
+// export const claimFiftyMoveDraw() => (dispatch, getState) => {
+//   const state = getState();
+
+//   if (gameSelectors.selectCanClaimFiftyMoveRule) {
+
+//   }
+// }
