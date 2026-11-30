@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { attemptMove, timeExpired, resignGame } from './gameOperations';
+import {
+  attemptMove,
+  timeExpired,
+  resignGame,
+  claimFiftyMoveDraw,
+} from './gameOperations';
 import { newGameStarted } from './gameEvents';
 import { ALL_CASTLING } from '../../test/fixtures';
 import { createTestStore } from '../../test/fixtures/store';
@@ -433,6 +438,49 @@ describe('resignGame', () => {
     });
 
     store.dispatch(resignGame());
+
+    expect(store.getState().game).toMatchObject({
+      winner: 'w',
+      reason: 'checkmate',
+    });
+  });
+});
+
+// Нічия на вимогу (FIDE 9.3): право гравця, не пропозиція — підтвердження не
+// потрібне. Thunk перевіряє умову сам, бо кнопка могла відрендеритись до кінця
+// партії.
+describe('claimFiftyMoveDraw', () => {
+  it('лічильник 100, партія триває — нічия за правилом 50 ходів', () => {
+    const store = createTestStore({ position: { halfmoveClock: 100 } });
+
+    store.dispatch(claimFiftyMoveDraw());
+
+    expect(store.getState().game).toMatchObject({
+      isGameOver: true,
+      winner: 'draw',
+      reason: 'fifty-move',
+    });
+  });
+
+  it('лічильник 99 — вимогу відхилено, партія триває', () => {
+    const store = createTestStore({ position: { halfmoveClock: 99 } });
+
+    store.dispatch(claimFiftyMoveDraw());
+
+    expect(store.getState().game).toMatchObject({
+      isGameOver: false,
+      winner: null,
+      reason: null,
+    });
+  });
+
+  it('не перезаписує вже завершену партію', () => {
+    const store = createTestStore({
+      position: { halfmoveClock: 100 },
+      game: { isGameOver: true, winner: 'w', reason: 'checkmate' },
+    });
+
+    store.dispatch(claimFiftyMoveDraw());
 
     expect(store.getState().game).toMatchObject({
       winner: 'w',

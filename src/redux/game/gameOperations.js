@@ -2,7 +2,7 @@ import { moveExecuted, endGame } from './gameEvents';
 import * as gameSelectors from './gameSelectors';
 import { selectPlayerSide } from '../ui/uiSelectors';
 import * as positionSelectors from '../position/positionSelectors';
-import { COLORS } from './gameConstants';
+import { COLORS, GAME_END_REASONS } from './gameConstants';
 import {
   isMoveLegal,
   applyMove,
@@ -114,14 +114,21 @@ export const attemptMove = (moveData) => (dispatch, getState) => {
   // 8. Мат/пат, недостатність материала(нічия) НАСТУПНОГО гравця. Статус уже порахований для позиції після
   // ходу, тож перечитувати стан через getState() не треба.
   if (status.isCheckmate) {
-    dispatch(endGame({ winner: turn, reason: 'checkmate' }));
+    dispatch(endGame({ winner: turn, reason: GAME_END_REASONS.CHECKMATE }));
   } else if (status.isStalemate) {
-    dispatch(endGame({ winner: 'draw', reason: 'stalemate' }));
+    dispatch(endGame({ winner: 'draw', reason: GAME_END_REASONS.STALEMATE }));
   } else if (status.isInsufficientMaterial) {
-    dispatch(endGame({ winner: 'draw', reason: 'insufficient-material' }));
+    dispatch(
+      endGame({
+        winner: 'draw',
+        reason: GAME_END_REASONS.INSUFFICIENT_MATERIAL,
+      })
+    );
   } else if (status.isSeventyFiveMoveRule) {
     // FIDE 9.6.2: автоматична нічия. Після isCheckmate — мат на 150-му напівході важливіший.
-    dispatch(endGame({ winner: 'draw', reason: 'seventy-five-move' }));
+    dispatch(
+      endGame({ winner: 'draw', reason: GAME_END_REASONS.SEVENTY_FIVE_MOVE })
+    );
   }
 };
 
@@ -151,7 +158,7 @@ export const timeExpired = (color) => (dispatch, getState) => {
   dispatch(
     endGame({
       winner: canCheckmate(board, opponent) ? opponent : 'draw',
-      reason: 'timeout',
+      reason: GAME_END_REASONS.TIMEOUT,
       timedOutColor: color,
     })
   );
@@ -166,7 +173,7 @@ export const resignGame = () => (dispatch, getState) => {
   dispatch(
     endGame({
       winner: getOpponentColor(selectPlayerSide(state)),
-      reason: 'resignation',
+      reason: GAME_END_REASONS.RESIGNATION,
     })
   );
 };
@@ -177,13 +184,13 @@ export const offerDraw = () => (dispatch, getState) => {
   const { isGameOver } = getState().game;
   if (isGameOver) return;
 
-  dispatch(endGame({ winner: 'draw', reason: 'draw-agreement' }));
+  dispatch(
+    endGame({ winner: 'draw', reason: GAME_END_REASONS.DRAW_AGREEMENT })
+  );
 };
 
-// export const claimFiftyMoveDraw() => (dispatch, getState) => {
-//   const state = getState();
+export const claimFiftyMoveDraw = () => (dispatch, getState) => {
+  if (!gameSelectors.selectCanClaimFiftyMoveRule(getState())) return;
 
-//   if (gameSelectors.selectCanClaimFiftyMoveRule) {
-
-//   }
-// }
+  dispatch(endGame({ winner: 'draw', reason: GAME_END_REASONS.FIFTY_MOVE }));
+};

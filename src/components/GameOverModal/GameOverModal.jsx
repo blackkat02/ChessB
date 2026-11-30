@@ -1,14 +1,14 @@
 import Button from '../Button/Button';
-import { COLORS } from '../../redux/game/gameConstants';
+import { COLORS, GAME_END_REASONS } from '../../redux/game/gameConstants';
 
 const REASON_TITLE = {
-  checkmate: 'Checkmate',
-  stalemate: 'Stalemate',
-  'insufficient-material': 'Insufficient material',
-  'seventy-five-move': '75-move rule',
-  timeout: 'Time out',
-  resignation: 'Resignation',
-  'draw-agreement': 'Draw by agreement',
+  [GAME_END_REASONS.CHECKMATE]: 'Checkmate',
+  [GAME_END_REASONS.STALEMATE]: 'Stalemate',
+  [GAME_END_REASONS.INSUFFICIENT_MATERIAL]: 'Insufficient material',
+  [GAME_END_REASONS.SEVENTY_FIVE_MOVE]: '75-move rule',
+  [GAME_END_REASONS.TIMEOUT]: 'Time out',
+  [GAME_END_REASONS.RESIGNATION]: 'Resignation',
+  [GAME_END_REASONS.DRAW_AGREEMENT]: 'Draw by agreement',
 };
 
 const winnerSubtitle = (winner) => {

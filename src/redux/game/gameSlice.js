@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { DEFAULT_TIME, COLORS } from './gameConstants';
+import { DEFAULT_TIME, COLORS, GAME_END_REASONS } from './gameConstants';
 import { moveExecuted, newGameStarted, endGame } from './gameEvents';
 
 const initialState = {
@@ -9,10 +9,8 @@ const initialState = {
   history: [],
   plyCount: 0, // кількість зроблених напівходів (ходи = plyCount пар для запису партії)
   winner: null, // COLORS.WHITE, COLORS.BLACK, або 'draw'
-  // Чому партія закінчилась (null — ще йде):
-  // перемога — 'checkmate', 'timeout', 'resignation';
-  // нічия — 'stalemate', 'draw-agreement', 'insufficient-material',
-  // 'seventy-five-move'.
+  // Чому партія закінчилась (null — ще йде): одне зі значень GAME_END_REASONS
+  // (gameConstants.js).
   reason: null,
   isGameOver: false,
   gameId: 0, // зростає з кожною новою партією; UI використовує це як React key, щоб примусово перемонтувати годинники
@@ -21,7 +19,6 @@ const initialState = {
 const gameSlice = createSlice({
   name: 'game',
   initialState,
-  // Власних команд немає: виділення клітинки переїхало в ui/uiSlice.js.
   reducers: {},
   // Події партії (gameEvents.js): слайс лише реагує на них, на ті самі
   // події реагуватимуть і інші слайси (docs/layer-separation-step4.md, 4.2).
@@ -86,7 +83,7 @@ const gameSlice = createSlice({
         const { winner, reason, timedOutColor, timestamp } = action.payload;
 
         if (
-          reason === 'timeout' &&
+          reason === GAME_END_REASONS.TIMEOUT &&
           timedOutColor &&
           typeof state.turnStartedAt === 'number'
         ) {

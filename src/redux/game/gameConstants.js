@@ -11,6 +11,22 @@ export const TIME_CONTROLS = [
   { label: '10 min', value: 600000 },
 ];
 
+// Чому партія закінчилась: значення `reason` в endGame і ключі REASON_TITLE
+// у GameOverModal. Одне джерело, щоб одруківка в рядку не давала мовчки
+// «Game over» замість назви правила.
+export const GAME_END_REASONS = {
+  // перемога
+  CHECKMATE: 'checkmate',
+  TIMEOUT: 'timeout',
+  RESIGNATION: 'resignation',
+  // нічия
+  STALEMATE: 'stalemate',
+  DRAW_AGREEMENT: 'draw-agreement',
+  INSUFFICIENT_MATERIAL: 'insufficient-material',
+  SEVENTY_FIVE_MOVE: 'seventy-five-move', // FIDE 9.6.2, автоматично
+  FIFTY_MOVE: 'fifty-move', // FIDE 9.3, на вимогу
+};
+
 export const SIDE_OPTIONS = {
   WHITE: COLORS.WHITE,
   BLACK: COLORS.BLACK,
