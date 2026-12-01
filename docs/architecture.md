@@ -146,9 +146,11 @@ position = {
 Події оголошені в `game/gameEvents.js` через `createAction`. Типи `game/...`
 не змінюються: на них зав'язаний persist.
 
-`reason`: `checkmate`, `stalemate`, `insufficient-material`, `timeout`,
-`resignation`, `draw-agreement`. `timeout` буває і з `winner: 'draw'`
-(див. `timeExpired`).
+`reason` — одна з констант `GAME_END_REASONS` (`game/gameConstants.js`):
+`checkmate`, `stalemate`, `insufficient-material`, `seventy-five-move`,
+`fifty-move`, `timeout`, `resignation`, `draw-agreement`. Рядки напряму не
+пишемо: thunk-и й `GameOverModal` беруть їх з констант. `timeout` буває і з
+`winner: 'draw'` (див. `timeExpired`).
 
 ### 3.3. Thunk-и (`game/gameOperations.js`)
 
@@ -156,14 +158,19 @@ position = {
 
 1. Партія завершена → **режим аналізу**: хід застосовується без перевірок,
    `analysis: true`, `endGame` не диспатчиться.
-2. Час активного гравця вичерпано → `timeExpired`.
+2. Живий залишок активного гравця (`selectClockRemaining(state, turn)`)
+   ≤ 0 → `timeExpired`, хід не застосовується (FIDE 6.9: хід після падіння
+   прапорця не зараховується, навіть якщо це мат). Збережений `whiteTime` /
+   `blackTime` тут не годиться: це залишок на початок ходу.
 3. Хід не за чергою, `from === to`, нелегальний хід, недійсна фігура
    промоції → нічого не диспатчиться.
 4. `buildMovePayload`: `applyMove` → `getStatus` суперника → `toSan` →
    `timestamp = Date.now()` → один `dispatch(moveExecuted(payload))`.
-5. Мат → `endGame({ winner: turn, reason: 'checkmate' })`; пат або
-   недостатній матеріал → нічия. Стан після диспатчу не перечитується:
-   статус уже пораховано.
+5. Перша умова, що спрацювала: мат → перемога `turn`, `reason: 'checkmate'`;
+   пат, недостатній матеріал, `isSeventyFiveMoveRule` (150 напівходів,
+   FIDE 9.6.2) → нічия. Мат перевіряється першим, тож мат
+   на 150-му напівході — мат (5.1.1). Стан після диспатчу не
+   перечитується: статус уже пораховано.
 
 **`timeExpired(color)`** — ще раз перевіряє залишок живим селектором
 (захист від гонки), потім `endGame` з `reason: 'timeout'`. Переможець —
@@ -172,6 +179,10 @@ position = {
 годинник того, хто прострочив, у 0.
 **`resignGame()`** — здається `playerSide`, незалежно від черги.
 **`offerDraw()`** — нічия за згодою (підтвердження — `window.confirm` в UI).
+**`claimFiftyMoveDraw()`** — нічия на вимогу за правилом 50 ходів (FIDE
+9.3): ще раз перевіряє `selectCanClaimFiftyMoveRule`, потім `endGame` з
+`reason: 'fifty-move'`. Без `window.confirm`: вимога — право гравця, а не
+пропозиція суперникові.
 
 ### 3.4. Запис ходу в `history`
 
@@ -191,11 +202,11 @@ position = {
 
 ### 3.5. Селектори
 
-| Файл                            | Що                                                                                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `position/positionSelectors.js` | `selectPosition` (без `createSelector`: `state.position` уже стабільний референс), `selectBoard`, `selectCurrentTurn` та дрібні селектори клітинок |
-| `game/gameSelectors.js`         | годинники, `selectClockRemaining`, `selectMovePairs`, результат партії, `selectLegalTargets`, `selectTargetMarks` (див. §6)                        |
-| `ui/uiSelectors.js`             | `selectSelectedSquare`, `selectPlayerSide`                                                                                                         |
+| Файл                            | Що                                                                                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `position/positionSelectors.js` | `selectPosition` (без `createSelector`: `state.position` уже стабільний референс), `selectBoard`, `selectCurrentTurn`, `selectHalfmoveClock` та дрібні селектори клітинок                        |
+| `game/gameSelectors.js`         | годинники, `selectClockRemaining`, `selectMovePairs`, результат партії, `selectCanClaimFiftyMoveRule` (`halfmoveClock >= 100` і партія йде), `selectLegalTargets`, `selectTargetMarks` (див. §6) |
+| `ui/uiSelectors.js`             | `selectSelectedSquare`, `selectPlayerSide`                                                                                                                                                       |
 
 ## 4. Годинник
 
@@ -210,7 +221,9 @@ position = {
   йде і перший хід зроблено.
 - `Clock.jsx` лише перерендерюється за таймером; нижче
   `LOW_TIME_THRESHOLD_MS` (10 с) показує десяті частки й тікає частіше.
-- Нуль бачить `useGameState`, і він диспатчить `timeExpired`.
+- Нуль бачить `useGameState`, і він диспатчить `timeExpired`. Те саме
+  перевіряє `attemptMove` перед ходом: хід, зроблений між падінням прапорця
+  і наступним тіком таймера, відхиляється.
 - На `moveExecuted` редюсер списує `timestamp - turnStartedAt` з того, хто
   ходив, і ставить новий якір.
 - **Без паузи** при закритій вкладці чи перезавантаженні — як на
@@ -268,7 +281,9 @@ position = {
 - `NewGameModal` (контроль часу, сторона, випадкова сторона),
   `PromotionModal`, `GameOverModal` («New game» / «View board» — перегляд
   дошки, далі можна ходити в режимі аналізу).
-- `GameInfoPanel` — годинники, індикатор черги, «здатися», «нічия».
+- `GameInfoPanel` — годинники, індикатор черги, «здатися», «нічия»;
+  «Claim draw (50 moves)» поруч з «Offer draw», лише коли
+  `gameState.canClaimDraw` (обробник — проп `onClaimDraw`).
 - Мова інтерфейсу — англійська; коментарі й документи — українською.
 
 ## 7. Тести

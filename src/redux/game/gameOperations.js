@@ -65,10 +65,7 @@ export const attemptMove = (moveData) => (dispatch, getState) => {
     return;
   }
 
-  const currentPlayerTime =
-    turn === COLORS.WHITE ? state.game.whiteTime : state.game.blackTime;
-
-  if (currentPlayerTime <= 0) {
+  if (gameSelectors.selectClockRemaining(state, turn) <= 0) {
     dispatch(timeExpired(turn));
     return;
   }

@@ -294,6 +294,56 @@ describe('attemptMove — товстий thunk', () => {
 // показує 0 для активної сторони (docs/archive/clock-and-game-record.md); єдине
 // джерело події 'timeout' для endGame (раніше тут була зламана tickTimer,
 // що дзвонила в неіснуючий setGameOver — див. коментар у gameOperations.js).
+// FIDE 6.9: хід після падіння прапорця не рахується, навіть якщо це мат.
+// attemptMove має дивитися на ЖИВИЙ залишок (selectClockRemaining), а не на
+// збережений whiteTime: той оновлюється лише після ходу або timeExpired.
+describe('attemptMove — годинник', () => {
+  const NOW = 1_000_000;
+  // Мат по останній горизонталі з кроку 2.4: тура a1-a8.
+  const MATE_BOARD = { g1: 'K', a1: 'R', h8: 'k', g7: 'p', h7: 'p' };
+  const MATE_MOVE = { from: 'a1', to: 'a8', piece: 'R' };
+
+  // plyCount: 2 — не випадково: до першого ходу годинник не йде, і
+  // selectClockRemaining віддав би збережені 5 с замість живого залишку.
+  const makeClockStore = (elapsedMs) =>
+    createTestStore({
+      position: { board: MATE_BOARD },
+      game: { plyCount: 2, whiteTime: 5000, turnStartedAt: NOW - elapsedMs },
+    });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('прапорець упав раніше за мат — таймаут, хід не застосовано', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    // Збережено 5 с, минуло 10 с: живий залишок 0, хоча whiteTime ще 5000.
+    const store = makeClockStore(10_000);
+
+    store.dispatch(attemptMove(MATE_MOVE));
+
+    const { position, game } = store.getState();
+    expect(game.reason).toBe('timeout');
+    expect(game.winner).toBe('b'); // у чорних є пішаки — їм є чим матувати
+    expect(position.board).toEqual(MATE_BOARD);
+    expect(game.history).toEqual([]);
+  });
+
+  it('мат до падіння прапорця зараховується', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    // Збережено 5 с, минуло 4 с: живий залишок 1 с.
+    const store = makeClockStore(4000);
+
+    store.dispatch(attemptMove(MATE_MOVE));
+
+    const { game } = store.getState();
+    expect(game.reason).toBe('checkmate');
+    expect(game.winner).toBe('w');
+  });
+});
+
 describe('timeExpired', () => {
   afterEach(() => {
     vi.useRealTimers();

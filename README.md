@@ -116,13 +116,14 @@ npx vitest run src/engine --coverage --coverage.include="src/engine/**"
 | `redux/game/gameSlice.js` | `gameSlice.test.js` | Запис партії з payload `moveExecuted` (history, годинник, `analysis`), `newGameStarted`, `endGame` |
 | `redux/position/positionSlice.js` | `positionSlice.test.js` | Початкова позиція, `moveExecuted` кладе `payload.position`, `newGameStarted` |
 | `redux/ui/uiSlice.js` | `uiSlice.test.js` | `setSelection`, скидання вибору на `moveExecuted`, `playerSide` з `newGameStarted` |
-| `redux/game/gameOperations.js` | `gameOperations.test.js` | `attemptMove` через справжній store (легальність, зв'язка, промоція, SAN, мат, пат, недостатній матеріал, аналіз), `timeExpired` (перемога або нічия залежно від `canCheckmate`), здача, нічия |
-| `redux/game/gameSelectors.js` | `gameSelectors.test.js` | `selectMovePairs` (зокрема мемоізація), `selectClockRemaining` |
+| `redux/game/gameOperations.js` | `gameOperations.test.js` | `attemptMove` через справжній store (легальність, зв'язка, промоція, SAN, мат, пат, недостатній матеріал, 75 ходів і мат на 150-му напівході, аналіз, хід після падіння прапорця відхиляється), `claimFiftyMoveDraw` (99/100, не перезаписує завершену партію), `timeExpired` (перемога або нічия залежно від `canCheckmate`), здача, нічия |
+| `redux/game/gameSelectors.js` | `gameSelectors.test.js` | `selectMovePairs` (зокрема мемоізація), `selectClockRemaining`, `selectCanClaimFiftyMoveRule` (99/100, кінець партії) |
 | `redux/persistGame.js` | `persistGame.test.js` | Збереження/читання `localStorage`: round-trip, версія схеми, битий JSON, помилки квоти |
 | `redux/store.js` | `store.test.jsx` | Відновлення стану при старті, таймаут «flag on reconnect», що саме записується в `localStorage` |
-| `hooks/useGameState.js` | `useGameState.test.jsx` | Сирі поля годинника, `handleTimeUp` |
+| `hooks/useGameState.js` | `useGameState.test.jsx` | Сирі поля годинника, `handleTimeUp`, `canClaimDraw` і `handleClaimDraw` |
 | `components/Clock` | `Clock.test.jsx` | Формат часу, тік, одноразовий `onTimeUp`, очищення таймера, `visibilitychange` |
-| `components/GameOverModal` | `GameOverModal.test.jsx` | Тексти для мату, пату, недостатнього матеріалу й таймауту, кнопки «New game» та «View board» |
+| `components/GameOverModal` | `GameOverModal.test.jsx` | Тексти для мату, пату, недостатнього матеріалу, правил 50 і 75 ходів, таймауту, кнопки «New game» та «View board» |
+| `components/GameInfoPanel` | `GameInfoPanel.test.jsx` | Кнопка «Claim draw (50 moves)»: прихована без `canClaimDraw`, видима поруч з «Offer draw», клік викликає `onClaimDraw` без `window.confirm` |
 
 ## Документація
 
