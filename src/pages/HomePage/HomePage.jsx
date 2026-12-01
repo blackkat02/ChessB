@@ -23,6 +23,7 @@ const HomePage = () => {
     handleTimeUp,
     handleResign,
     handleOfferDraw,
+    handleClaimDraw,
   } = useGameState();
   const [showSquareId, setShowSquareId] = useState(false);
   const [isNewGameOpen, setIsNewGameOpen] = useState(false);
@@ -85,6 +86,7 @@ const HomePage = () => {
             onNewGame={openNewGameModal}
             onResign={confirmResign}
             onOfferDraw={confirmOfferDraw}
+            onClaimDraw={handleClaimDraw}
             showSquareId={showSquareId}
             onToggleSquareId={() => setShowSquareId((v) => !v)}
           />
