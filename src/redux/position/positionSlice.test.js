@@ -28,9 +28,10 @@ const blackE5 = (overrides = {}) =>
 const INIT = { type: '@@INIT' };
 
 describe('positionSlice: початковий стан', () => {
-  it('стандартна розстановка, повні права рокіровки, без en passant', () => {
+  it('стандартна розстановка, повні права рокіровки, без en passant, лічильник 0', () => {
     expect(positionReducer(undefined, INIT)).toEqual({
       board: initialBoardPiecesObject,
+      halfmoveClock: 0,
       castlingRights: { ...ALL_CASTLING },
       enPassantTarget: null,
       turn: COLORS.WHITE,

@@ -22,10 +22,10 @@ export const CASTLING_ROOK_MOVES = {
 };
 
 /**
- * @param {{ board, castlingRights, enPassantTarget, turn }} position
+ * @param {{ board, castlingRights, enPassantTarget, turn, halfmoveClock }} position
  * @param {{ from, to, piece, promotion? }} move
  * @returns {{
- *   position: { board, castlingRights, enPassantTarget, turn }, // НОВИЙ об'єкт
+ *   position: { board, castlingRights, enPassantTarget, turn, halfmoveClock }, // НОВИЙ об'єкт
  *   details:  { captured, castling, enPassant, promotion }
  * }}
  */
@@ -65,15 +65,24 @@ export function applyMove(position, move) {
     board[castlingRookMove.to] = rook;
   }
 
+  let halfmoveClock = position.halfmoveClock;
+
+  if (getPieceType(piece) === 'P' || captured) {
+    halfmoveClock = 0;
+  } else {
+    halfmoveClock += 1;
+  }
+
   return {
     position: {
       board,
-      castlingRights: castlingRights,
+      castlingRights,
       enPassantTarget: nextEnPassantTarget(move),
-      turn: turn,
+      turn,
+      halfmoveClock,
     },
     details: {
-      captured: captured,
+      captured,
       castling: castlingRookMove?.side ?? null,
       enPassant: isEnPassantCapture,
       promotion: isPromotion ? getPieceType(pieceToPlace) : null,

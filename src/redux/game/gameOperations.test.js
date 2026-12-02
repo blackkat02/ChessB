@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { attemptMove, timeExpired, resignGame } from './gameOperations';
+import {
+  attemptMove,
+  timeExpired,
+  resignGame,
+  claimFiftyMoveDraw,
+} from './gameOperations';
 import { newGameStarted } from './gameEvents';
 import { ALL_CASTLING } from '../../test/fixtures';
 import { createTestStore } from '../../test/fixtures/store';
@@ -216,6 +221,38 @@ describe('attemptMove — товстий thunk', () => {
     expect(reason).toBe('insufficient-material');
   });
 
+  it('150-й напівхід без ходу пішака і взяття — нічия за правилом 75 ходів', () => {
+    // Лічильник 149, тихий хід турою (не пішак, не взяття, не шах) → 150.
+    const store = createTestStore({
+      position: { board: { e1: 'K', a1: 'R', h8: 'k' }, halfmoveClock: 149 },
+    });
+
+    store.dispatch(attemptMove({ from: 'a1', to: 'a2', piece: 'R' }));
+
+    const { isGameOver, winner, reason } = store.getState().game;
+    expect(store.getState().position.halfmoveClock).toBe(150);
+    expect(isGameOver).toBe(true);
+    expect(winner).toBe('draw');
+    expect(reason).toBe('seventy-five-move');
+  });
+
+  it('мат на 150-му напівході важливіший за правило 75 ходів', () => {
+    // Мат по останній горизонталі: тура a1-a8 без взяття, лічильник 149 → 150.
+    const store = createTestStore({
+      position: {
+        board: { g1: 'K', a1: 'R', h8: 'k', g7: 'p', h7: 'p' },
+        halfmoveClock: 149,
+      },
+    });
+
+    store.dispatch(attemptMove({ from: 'a1', to: 'a8', piece: 'R' }));
+
+    const { winner, reason } = store.getState().game;
+    expect(store.getState().position.halfmoveClock).toBe(150);
+    expect(winner).toBe('w');
+    expect(reason).toBe('checkmate');
+  });
+
   it('після мату хід застосовується без перевірок (аналіз) і має san', () => {
     const store = createTestStore({
       position: {
@@ -257,6 +294,56 @@ describe('attemptMove — товстий thunk', () => {
 // показує 0 для активної сторони (docs/archive/clock-and-game-record.md); єдине
 // джерело події 'timeout' для endGame (раніше тут була зламана tickTimer,
 // що дзвонила в неіснуючий setGameOver — див. коментар у gameOperations.js).
+// FIDE 6.9: хід після падіння прапорця не рахується, навіть якщо це мат.
+// attemptMove має дивитися на ЖИВИЙ залишок (selectClockRemaining), а не на
+// збережений whiteTime: той оновлюється лише після ходу або timeExpired.
+describe('attemptMove — годинник', () => {
+  const NOW = 1_000_000;
+  // Мат по останній горизонталі з кроку 2.4: тура a1-a8.
+  const MATE_BOARD = { g1: 'K', a1: 'R', h8: 'k', g7: 'p', h7: 'p' };
+  const MATE_MOVE = { from: 'a1', to: 'a8', piece: 'R' };
+
+  // plyCount: 2 — не випадково: до першого ходу годинник не йде, і
+  // selectClockRemaining віддав би збережені 5 с замість живого залишку.
+  const makeClockStore = (elapsedMs) =>
+    createTestStore({
+      position: { board: MATE_BOARD },
+      game: { plyCount: 2, whiteTime: 5000, turnStartedAt: NOW - elapsedMs },
+    });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('прапорець упав раніше за мат — таймаут, хід не застосовано', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    // Збережено 5 с, минуло 10 с: живий залишок 0, хоча whiteTime ще 5000.
+    const store = makeClockStore(10_000);
+
+    store.dispatch(attemptMove(MATE_MOVE));
+
+    const { position, game } = store.getState();
+    expect(game.reason).toBe('timeout');
+    expect(game.winner).toBe('b'); // у чорних є пішаки — їм є чим матувати
+    expect(position.board).toEqual(MATE_BOARD);
+    expect(game.history).toEqual([]);
+  });
+
+  it('мат до падіння прапорця зараховується', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    // Збережено 5 с, минуло 4 с: живий залишок 1 с.
+    const store = makeClockStore(4000);
+
+    store.dispatch(attemptMove(MATE_MOVE));
+
+    const { game } = store.getState();
+    expect(game.reason).toBe('checkmate');
+    expect(game.winner).toBe('w');
+  });
+});
+
 describe('timeExpired', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -401,6 +488,49 @@ describe('resignGame', () => {
     });
 
     store.dispatch(resignGame());
+
+    expect(store.getState().game).toMatchObject({
+      winner: 'w',
+      reason: 'checkmate',
+    });
+  });
+});
+
+// Нічия на вимогу (FIDE 9.3): право гравця, не пропозиція — підтвердження не
+// потрібне. Thunk перевіряє умову сам, бо кнопка могла відрендеритись до кінця
+// партії.
+describe('claimFiftyMoveDraw', () => {
+  it('лічильник 100, партія триває — нічия за правилом 50 ходів', () => {
+    const store = createTestStore({ position: { halfmoveClock: 100 } });
+
+    store.dispatch(claimFiftyMoveDraw());
+
+    expect(store.getState().game).toMatchObject({
+      isGameOver: true,
+      winner: 'draw',
+      reason: 'fifty-move',
+    });
+  });
+
+  it('лічильник 99 — вимогу відхилено, партія триває', () => {
+    const store = createTestStore({ position: { halfmoveClock: 99 } });
+
+    store.dispatch(claimFiftyMoveDraw());
+
+    expect(store.getState().game).toMatchObject({
+      isGameOver: false,
+      winner: null,
+      reason: null,
+    });
+  });
+
+  it('не перезаписує вже завершену партію', () => {
+    const store = createTestStore({
+      position: { halfmoveClock: 100 },
+      game: { isGameOver: true, winner: 'w', reason: 'checkmate' },
+    });
+
+    store.dispatch(claimFiftyMoveDraw());
 
     expect(store.getState().game).toMatchObject({
       winner: 'w',

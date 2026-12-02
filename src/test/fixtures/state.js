@@ -9,6 +9,7 @@ export function makeGameState(board, overrides = {}) {
     castlingRights: { ...ALL_CASTLING },
     enPassantTarget: null,
     turn: 'w',
+    halfmoveClock: 0,
     ...overrides,
   };
 }

@@ -107,22 +107,23 @@ npx vitest run src/engine --coverage --coverage.include="src/engine/**"
 | `engine/pseudoMoves.js` | `pseudoMoves.test.js` | Псевдолегальні ходи всіх фігур: блокування, взяття, подвійний хід пішака, en passant |
 | `engine/attacks.js` | `attacks.test.js` | `isSquareAttacked`: атаки кожної фігури, зупинка променя на першій фігурі, фільтр за кольором |
 | `engine/legalMoves.js` | `legalMoves.test.js` | `filterByKingSafety` (зв'язки, вихід із шаху), `getCastlingMoves` (права, блокування, атаковані клітинки) |
-| `engine/gameStatus.js` | `gameStatus.test.js` | `isCheck`, `getAllLegalMoves`, `isCheckmate`, `isStalemate`, `isInsufficientMaterial`, `getSquareColor`, `canCheckmate` (зокрема `K+N` проти `K+N`, одно- й різнопольні слони) |
+| `engine/gameStatus.js` | `gameStatus.test.js` | `isCheck`, `getAllLegalMoves`, `isCheckmate`, `isStalemate`, `isInsufficientMaterial`, `getSquareColor`, `canCheckmate` (зокрема `K+N` проти `K+N`, одно- й різнопольні слони), `getStatus().isSeventyFiveMoveRule` (межа 149/150) |
 | `engine/promotion.js` | `promotion.test.js` | `requiresPromotion`, `isValidPromotionPiece`, `resolvePromotionPiece` |
 | `engine/notation.js` | `notation.test.js` | `buildSan`: взяття, дизамбігуація, рокіровки, промоція, суфікси `+`/`#` |
-| `engine/applyMove.js` | `applyMove.test.js` | `applyMove` (зокрема `turn`), `nextCastlingRights`, `nextEnPassantTarget`, `getCastlingRookMove` |
+| `engine/applyMove.js` | `applyMove.test.js` | `applyMove` (зокрема `turn` і `halfmoveClock`: +1 за хід фігури й рокіровку, 0 за хід пішака, взяття, en passant, промоцію), `nextCastlingRights`, `nextEnPassantTarget`, `getCastlingRookMove` |
 | `engine/index.js` | `index.test.js` | Контракт фасаду: `getLegalMoves`, `isMoveLegal`, `getStatus`, `toSan` |
 | `redux/game/gameEvents.js` | `gameEvents.test.js` | Типи подій, `timestamp` через `prepare` в `endGame` |
 | `redux/game/gameSlice.js` | `gameSlice.test.js` | Запис партії з payload `moveExecuted` (history, годинник, `analysis`), `newGameStarted`, `endGame` |
 | `redux/position/positionSlice.js` | `positionSlice.test.js` | Початкова позиція, `moveExecuted` кладе `payload.position`, `newGameStarted` |
 | `redux/ui/uiSlice.js` | `uiSlice.test.js` | `setSelection`, скидання вибору на `moveExecuted`, `playerSide` з `newGameStarted` |
-| `redux/game/gameOperations.js` | `gameOperations.test.js` | `attemptMove` через справжній store (легальність, зв'язка, промоція, SAN, мат, пат, недостатній матеріал, аналіз), `timeExpired` (перемога або нічия залежно від `canCheckmate`), здача, нічия |
-| `redux/game/gameSelectors.js` | `gameSelectors.test.js` | `selectMovePairs` (зокрема мемоізація), `selectClockRemaining` |
+| `redux/game/gameOperations.js` | `gameOperations.test.js` | `attemptMove` через справжній store (легальність, зв'язка, промоція, SAN, мат, пат, недостатній матеріал, 75 ходів і мат на 150-му напівході, аналіз, хід після падіння прапорця відхиляється), `claimFiftyMoveDraw` (99/100, не перезаписує завершену партію), `timeExpired` (перемога або нічия залежно від `canCheckmate`), здача, нічия |
+| `redux/game/gameSelectors.js` | `gameSelectors.test.js` | `selectMovePairs` (зокрема мемоізація), `selectClockRemaining`, `selectCanClaimFiftyMoveRule` (99/100, кінець партії) |
 | `redux/persistGame.js` | `persistGame.test.js` | Збереження/читання `localStorage`: round-trip, версія схеми, битий JSON, помилки квоти |
 | `redux/store.js` | `store.test.jsx` | Відновлення стану при старті, таймаут «flag on reconnect», що саме записується в `localStorage` |
-| `hooks/useGameState.js` | `useGameState.test.jsx` | Сирі поля годинника, `handleTimeUp` |
+| `hooks/useGameState.js` | `useGameState.test.jsx` | Сирі поля годинника, `handleTimeUp`, `canClaimDraw` і `handleClaimDraw` |
 | `components/Clock` | `Clock.test.jsx` | Формат часу, тік, одноразовий `onTimeUp`, очищення таймера, `visibilitychange` |
-| `components/GameOverModal` | `GameOverModal.test.jsx` | Тексти для мату, пату, недостатнього матеріалу й таймауту, кнопки «New game» та «View board» |
+| `components/GameOverModal` | `GameOverModal.test.jsx` | Тексти для мату, пату, недостатнього матеріалу, правил 50 і 75 ходів, таймауту, кнопки «New game» та «View board» |
+| `components/GameInfoPanel` | `GameInfoPanel.test.jsx` | Кнопка «Claim draw (50 moves)»: прихована без `canClaimDraw`, видима поруч з «Offer draw», клік викликає `onClaimDraw` без `window.confirm` |
 
 ## Документація
 
@@ -143,7 +144,7 @@ src/
 ├── redux/                     # стан застосунку
 │   ├── store.js               # store + middleware збереження в localStorage
 │   ├── persistGame.js         # читання/запис стану в localStorage (з версією схеми)
-│   ├── position/              # слайс позиції: board, turn, castlingRights, enPassantTarget
+│   ├── position/              # слайс позиції: board, turn, castlingRights, enPassantTarget, halfmoveClock
 │   ├── game/                  # запис партії: слайс, події, thunk-и, селектори, константи
 │   └── ui/                    # стан екрана: selectedSquare, playerSide
 ├── engine/                    # шахові правила: чисті функції, не знає про Redux/React

@@ -9,6 +9,7 @@ const GameInfoPanel = ({
   onNewGame,
   onResign,
   onOfferDraw,
+  onClaimDraw,
   showSquareId,
   onToggleSquareId,
 }) => {
@@ -61,6 +62,11 @@ const GameInfoPanel = ({
             >
               Offer draw
             </Button>
+            {gameState.canClaimDraw && (
+              <Button onClick={onClaimDraw} className="lg:w-full">
+                Claim draw (50 moves)
+              </Button>
+            )}
             <Button
               variant="danger"
               onClick={onResign}

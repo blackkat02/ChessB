@@ -23,6 +23,7 @@ const HomePage = () => {
     handleTimeUp,
     handleResign,
     handleOfferDraw,
+    handleClaimDraw,
   } = useGameState();
   const [showSquareId, setShowSquareId] = useState(false);
   const [isNewGameOpen, setIsNewGameOpen] = useState(false);
@@ -39,7 +40,9 @@ const HomePage = () => {
     <div className="flex w-full max-w-[var(--c-board-max-width)] justify-end">
       <Clock
         key={`${color}-${gameState.gameId}`}
-        storedMs={color === COLORS.WHITE ? gameState.whiteTime : gameState.blackTime}
+        storedMs={
+          color === COLORS.WHITE ? gameState.whiteTime : gameState.blackTime
+        }
         turnStartedAt={gameState.turnStartedAt}
         color={color}
         isActive={gameState.hasGameStarted && gameState.currentTurn === color}
@@ -62,7 +65,8 @@ const HomePage = () => {
   // Партнер грає на тому ж пристрої, тож "прийняття" пропозиції нічиєї
   // підтверджуємо тут-таки, замість окремого мережевого запиту.
   const confirmOfferDraw = () => {
-    if (window.confirm('Does your opponent accept the draw?')) handleOfferDraw();
+    if (window.confirm('Does your opponent accept the draw?'))
+      handleOfferDraw();
   };
 
   return (
@@ -82,6 +86,7 @@ const HomePage = () => {
             onNewGame={openNewGameModal}
             onResign={confirmResign}
             onOfferDraw={confirmOfferDraw}
+            onClaimDraw={handleClaimDraw}
             showSquareId={showSquareId}
             onToggleSquareId={() => setShowSquareId((v) => !v)}
           />
@@ -92,7 +97,10 @@ const HomePage = () => {
           className="flex min-w-0 flex-col items-center gap-2"
         >
           {renderClock(topColor)}
-          <ChessBoardContainer showSquareId={showSquareId} flipped={isFlipped} />
+          <ChessBoardContainer
+            showSquareId={showSquareId}
+            flipped={isFlipped}
+          />
           {renderClock(bottomColor)}
         </div>
 

@@ -6,6 +6,7 @@ import { moveExecuted, newGameStarted } from '../game/gameEvents';
 const initialState = {
   board: initialBoardPiecesObject,
   turn: COLORS.WHITE,
+  halfmoveClock: 0,
   castlingRights: {
     whiteShort: true,
     whiteLong: true,

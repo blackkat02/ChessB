@@ -52,3 +52,33 @@ describe('useGameState — сирі поля годинника й handleTimeUp'
     expect(game.winner).toBe('b');
   });
 });
+
+// Крок 3.4: хук лише передає компоненту відповідь селектора (canClaimDraw) і
+// диспатчить thunk (handleClaimDraw). Умову сам не рахує — це робота селектора.
+describe('useGameState — нічия на вимогу за правилом 50 ходів', () => {
+  it('лічильник 100: canClaimDraw true, handleClaimDraw завершує партію нічиєю', () => {
+    const store = createTestStore({ position: { halfmoveClock: 100 } });
+
+    const { result } = renderWithStore(store);
+    expect(result.current.gameState.canClaimDraw).toBe(true);
+
+    act(() => {
+      result.current.handleClaimDraw();
+    });
+
+    const { game } = store.getState();
+    expect(game.isGameOver).toBe(true);
+    expect(game.winner).toBe('draw');
+    expect(game.reason).toBe('fifty-move');
+    // Після кінця партії вимагати вже нічого — хук перерендерився з новим станом.
+    expect(result.current.gameState.canClaimDraw).toBe(false);
+  });
+
+  it('лічильник 99: canClaimDraw false', () => {
+    const store = createTestStore({ position: { halfmoveClock: 99 } });
+
+    const { result } = renderWithStore(store);
+
+    expect(result.current.gameState.canClaimDraw).toBe(false);
+  });
+});

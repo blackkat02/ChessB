@@ -16,6 +16,7 @@ import {
   timeExpired,
   resignGame,
   offerDraw,
+  claimFiftyMoveDraw,
 } from '../redux/game/gameOperations';
 import { getPieceColor } from '../engine/chessHelpers';
 import { requiresPromotion } from '../engine/promotion';
@@ -36,6 +37,7 @@ export const useGameState = () => {
   const isGameOver = useSelector(selectors.selectIsGameOver);
   const winner = useSelector(selectors.selectWinner);
   const reason = useSelector(selectors.selectReason);
+  const canClaimDraw = useSelector(selectors.selectCanClaimFiftyMoveRule);
 
   const [pendingPromotion, setPendingPromotion] = useState(null); // { from, to, piece } | null
 
@@ -97,6 +99,10 @@ export const useGameState = () => {
 
   const handleResign = useCallback(() => dispatch(resignGame()), [dispatch]);
   const handleOfferDraw = useCallback(() => dispatch(offerDraw()), [dispatch]);
+  const handleClaimDraw = useCallback(
+    () => dispatch(claimFiftyMoveDraw()),
+    [dispatch]
+  );
 
   const startNewGame = useCallback(
     ({ time, side }) => {
@@ -124,6 +130,7 @@ export const useGameState = () => {
       isGameOver,
       winner,
       reason,
+      canClaimDraw,
     },
     uiState: {
       selectedSquare,
@@ -137,5 +144,6 @@ export const useGameState = () => {
     handleTimeUp,
     handleResign,
     handleOfferDraw,
+    handleClaimDraw,
   };
 };
